@@ -1,12 +1,14 @@
 'use client';
 
-import { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { useRef, useState } from 'react';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { useMusicStore } from '@/store/musicStore';
 import useIsMobile from '@/hooks/useIsMobile';
 
 export interface CrateItem {
     id: string | number;
+    /** Lights the platter while this record is in hand. */
+    color: string;
     content: React.ReactNode;
     onPlay?: () => void;
 }
@@ -21,6 +23,22 @@ export default function Crate({ title, items }: CrateProps) {
     const [itemOrder, setItemOrder] = useState(() => items.map(i => i.id));
     const [slidingOutId, setSlidingOutId] = useState<string | number | null>(null);
     const [draggingId, setDraggingId] = useState<string | number | null>(null);
+    const [leaningId, setLeaningId] = useState<string | number | null>(null);
+    const moved = useRef(false);
+    const calm = useReducedMotion();
+    const { setHeld, setOverDeck } = useMusicStore.getState();
+    const playDistance = isMobile ? 90 : 200;
+
+    // Picked up and put straight back: the record leans towards the deck and the platter
+    // stays lit, which shows where it wants to go without a word of instruction.
+    const lean = (item: CrateItem) => {
+        setHeld(item.color);
+        setLeaningId(item.id);
+        setTimeout(() => {
+            setLeaningId((id) => (id === item.id ? null : id));
+            if (!useMusicStore.getState().isDragging) setHeld(null);
+        }, 900);
+    };
 
     const handleNext = () => {
         if (itemOrder.length <= 1 || slidingOutId !== null) return;
@@ -118,23 +136,47 @@ export default function Crate({ title, items }: CrateProps) {
                                     dragElastic={0.8}
                                     dragSnapToOrigin
                                     whileDrag={{ scale: isMobile ? 1.1 : DRAG_SCALE, zIndex: 9999 }}
+                                    onTapStart={() => {
+                                        moved.current = false;
+                                        if (visualIndex === 0) setHeld(item.color);
+                                    }}
+                                    onTap={() => {
+                                        if (moved.current || visualIndex !== 0) return;
+                                        if (isMobile) {
+                                            setHeld(null);
+                                            item.onPlay?.();
+                                        } else {
+                                            lean(item);
+                                        }
+                                    }}
+                                    onTapCancel={() => {
+                                        if (!moved.current) setHeld(null);
+                                    }}
+                                    onDrag={(_, info) => setOverDeck(info.offset.x > playDistance)}
                                     onDragStart={() => {
+                                        moved.current = true;
+                                        setHeld(item.color);
                                         setDraggingId(item.id);
                                         useMusicStore.getState().setDragging(true);
                                     }}
                                     onDragEnd={(e, info) => {
                                         setDraggingId(null);
                                         useMusicStore.getState().setDragging(false);
+                                        setHeld(null);
 
                                         const isTap = Math.abs(info.offset.x) < 24 && Math.abs(info.offset.y) < 24;
                                         if (isMobile && isTap) {
                                             item.onPlay?.();
                                             return;
                                         }
+                                        if (isTap) {
+                                            lean(item);
+                                            return;
+                                        }
 
                                         if (info.offset.x < (isMobile ? -70 : -100)) {
                                             handleNext();
-                                        } else if (info.offset.x > (isMobile ? 90 : 200)) {
+                                        } else if (info.offset.x > playDistance) {
                                             item.onPlay?.();
                                             if (!isMobile) handleNext();
                                         }
@@ -164,7 +206,12 @@ export default function Crate({ title, items }: CrateProps) {
                                     whileTap={visualIndex === 0 ? { cursor: 'grabbing' } : {}}
                                 >
                                     {/* No inner box shadow wrapper — sleeve and disc handle their own shadows */}
-                                    {item.content}
+                                    <motion.div
+                                        animate={leaningId === item.id && !calm ? { x: [0, 64, 56, 0], rotate: [0, 7, 6, 0] } : { x: 0, rotate: 0 }}
+                                        transition={{ duration: leaningId === item.id ? 0.85 : 0.2, times: leaningId === item.id ? [0, 0.35, 0.6, 1] : undefined, ease: 'easeInOut' }}
+                                    >
+                                        {item.content}
+                                    </motion.div>
                                 </motion.div>
                             );
                         })}

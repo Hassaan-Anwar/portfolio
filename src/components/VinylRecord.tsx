@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useMusicStore } from '@/store/musicStore';
@@ -21,9 +22,7 @@ const DISC_BG = `radial-gradient(circle,
 interface Props {
     color: string;
     accentGlow: string;
-    shortTitle: string;
-    coverFont: string;
-    label: string;
+    cover: string;
     title: string;
     isActive: boolean;
     isPlaying: boolean;
@@ -31,7 +30,7 @@ interface Props {
 }
 
 export default function VinylRecord({
-    color, accentGlow, shortTitle, coverFont, label, title, isActive, isPlaying, tooltipText
+    color, accentGlow, cover, title, isActive, isPlaying, tooltipText
 }: Props) {
     const [isHovered, setIsHovered] = useState(false);
     const [isPressed, setIsPressed] = useState(false);
@@ -44,6 +43,8 @@ export default function VinylRecord({
     const HOVER_SLIDE = 16;
 
     const isDragging = useMusicStore(s => s.isDragging);
+    // Over the platter the sleeve slips away, so it is the vinyl that gets put down
+    const isLanding = useMusicStore(s => s.overDeck && s.heldColor === color);
 
     // Force clear sticky hover states on mobile when dragging starts
     useEffect(() => {
@@ -116,7 +117,7 @@ export default function VinylRecord({
 
                 {/* Center label */}
                 <div
-                    className="absolute rounded-full flex flex-col items-center justify-center"
+                    className="absolute rounded-full overflow-hidden"
                     style={{
                         width: DISC * 0.32,
                         height: DISC * 0.32,
@@ -129,7 +130,7 @@ export default function VinylRecord({
                         zIndex: 2
                     }}
                 >
-
+                    <Image src={cover} alt="" fill sizes="96px" draggable={false} />
                 </div>
 
                 {/* Spindle Hole */}
@@ -150,8 +151,8 @@ export default function VinylRecord({
 
             {/* ── SLEEVE (Layer 2 - Top) ── */}
             <motion.div
-                className="absolute overflow-hidden flex items-center justify-center"
-                animate={{ opacity: isPressed ? 0 : 1 }}
+                className="absolute overflow-hidden"
+                animate={{ opacity: isPressed || isLanding ? 0 : 1 }}
                 transition={{ duration: 0.15 }}
                 style={{
                     width: SLEEVE,
@@ -159,8 +160,8 @@ export default function VinylRecord({
                     top: 0,
                     left: 0,
                     zIndex: 2,
-                    borderRadius: '8px',
-                    background: `linear-gradient(135deg, ${color}33 0%, #1B1229 60%, #0d0a14 100%)`,
+                    borderRadius: '3px',
+                    background: color,
                     border: `1.5px solid ${isActive ? color : color + '44'}`,
                     boxShadow: isActive
                         ? `0 8px 24px rgba(0,0,0,0.8), 0 0 16px ${accentGlow}`
@@ -168,16 +169,7 @@ export default function VinylRecord({
                     transition: 'border-color 0.4s ease, box-shadow 0.4s ease',
                 }}
             >
-                {/* Big emoji on sleeve */}
-                <span className={coverFont} style={{ fontSize: 42, color: "#fff", textShadow: `0 4px 12px rgba(0,0,0,0.8), 0 0 12px ${accentGlow}`, opacity: isActive ? 1 : 0.85, transition: "opacity 0.3s", pointerEvents: "none", userSelect: "none", lineHeight: 1, textAlign: "center" }}>{shortTitle}</span>
-
-                {/* Subtle label text */}
-                <div
-                    className="absolute bottom-1.5 left-0 right-0 text-center font-pixel"
-                    style={{ fontSize: '4px', color: color, letterSpacing: 1, opacity: 0.9, pointerEvents: 'none', userSelect: 'none' }}
-                >
-                    {label}
-                </div>
+                <Image src={cover} alt="" fill sizes="240px" draggable={false} style={{ pointerEvents: 'none' }} />
 
                 {/* Sleeve Gloss Overlay */}
                 <div

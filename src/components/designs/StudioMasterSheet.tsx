@@ -36,6 +36,7 @@ export default function StudioMasterSheet({ item }: InfoPanelProps) {
     const rawLive = 'liveUrl' in item ? (item as any).liveUrl : undefined;
     const githubHref = rawGithub && rawGithub !== '#' ? rawGithub : undefined;
     const liveHref = rawLive && rawLive !== '#' ? rawLive : undefined;
+    const SwitchHousing = liveHref ? 'a' : 'div';
 
     let logs: string[] = [];
     if (Array.isArray(rawDesc)) {
@@ -256,16 +257,12 @@ export default function StudioMasterSheet({ item }: InfoPanelProps) {
                     <div style={{ width: '1px', background: 'rgba(255,255,255,0.07)', alignSelf: 'stretch', margin: '10px 0' }} />
                 )}
 
-                {/* DEMO — always glowing, always ON */}
-                <a
-                    href={liveHref}
-                    target={liveHref ? '_blank' : undefined}
-                    rel="noopener noreferrer"
-                    onClick={!liveHref ? (e) => e.preventDefault() : undefined}
+                {/* Power switch: part of the desk, and a link only when there is a demo to open */}
+                <SwitchHousing
+                    {...(liveHref ? { href: liveHref, target: '_blank', rel: 'noopener noreferrer', 'aria-label': 'Open the demo' } : {})}
                     className="flex-1 flex flex-row items-center justify-center gap-5 px-5"
                     style={{ textDecoration: 'none', cursor: liveHref ? 'pointer' : 'default' }}
                 >
-                    {/* Label + green LED */}
 
 
                     {/* Pill toggle */}
@@ -279,7 +276,7 @@ export default function StudioMasterSheet({ item }: InfoPanelProps) {
                             <div style={{ position: 'absolute', top: '3px', left: '4px', width: '8px', height: '8px', borderRadius: '50%', background: 'rgba(255,255,255,0.35)', filter: 'blur(1px)' }} />
                         </motion.div>
                     </div>
-                </a>
+                </SwitchHousing>
             </div>
         </article>
     );

@@ -1,10 +1,12 @@
 'use client';
 
-import { motion, AnimatePresence } from 'framer-motion';
 import Image from 'next/image';
+import { motion, AnimatePresence } from 'framer-motion';
 import { useMusicStore } from '@/store/musicStore';
 import { getActiveInfoItem } from '@/data/info';
 import InfoPanel from '@/components/InfoPanel';
+import { PlatterGlow, PopCat, SignalLamps, SpectrumBars } from '@/components/AudioReactive';
+import { LandingRing, SpinningDisc } from '@/components/Platter';
 import { SkipBack, SkipForward, Play, Pause } from 'lucide-react';
 import { useAudioEngine } from '@/hooks/useAudioEngine';
 import useIsMobile from '@/hooks/useIsMobile';
@@ -115,7 +117,7 @@ function VolumeDial({ volume, setVolume, color, accentGlow }: VolumeDial) {
                     borderRadius: '50%',
                     background: 'linear-gradient(145deg, #3a3540, #1a1521)',
                     border: `1px solid #4a4258`,
-                    boxShadow: `0 4px 16px rgba(0,0,0,0.8), inset 0 1px 2px rgba(255,255,255,0.08), 0 0 12px ${accentGlow}33`,
+                    boxShadow: `0 4px 16px rgba(0,0,0,0.8), inset 0 1px 2px rgba(255,255,255,0.08), 0 0 12px color-mix(in srgb, ${accentGlow} 35%, transparent)`,
                     cursor: 'ns-resize', touchAction: 'none',
                 }}
                 ref={dialRef}
@@ -192,14 +194,13 @@ function VolumeDial({ volume, setVolume, color, accentGlow }: VolumeDial) {
 }
 
 function PlayerBar({
-    title, subtitle, item, color, isPlaying, waveBars, prev, next, togglePlay, overlay,
+    title, subtitle, item, color, isPlaying, prev, next, togglePlay, overlay,
 }: {
     title: string;
     subtitle: string;
-    item: { shortTitle: string; coverFont: string };
+    item: { cover: string };
     color: string;
     isPlaying: boolean;
-    waveBars: number;
     prev: () => void;
     next: () => void;
     togglePlay: () => void;
@@ -232,9 +233,7 @@ function PlayerBar({
                     transition={{ duration: 0.2 }}
                     style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0 }}
                 >
-                    <div style={{ width: '36px', height: '36px', borderRadius: '6px', flexShrink: 0, background: `linear-gradient(135deg, ${color}66, #1B1229)`, border: `1px solid ${color}55`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px' }}>
-                        <span className={item.coverFont}>{item.shortTitle}</span>
-                    </div>
+                    <Image src={item.cover} alt="" width={36} height={36} style={{ borderRadius: '3px', flexShrink: 0 }} />
                     <div style={{ minWidth: 0 }}>
                         <p style={{ fontSize: '12px', fontWeight: 700, color: '#F4F1EA', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{title}</p>
                         <p className="font-mono" style={{ fontSize: '10px', color: '#9b93ae', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{subtitle}</p>
@@ -253,9 +252,7 @@ function PlayerBar({
             </div>
 
             <div style={{ display: overlay ? 'flex' : 'none', alignItems: 'center', gap: '2px', height: '28px', justifyContent: 'flex-end', opacity: isPlaying ? 1 : 0.4 }}>
-                {Array.from({ length: waveBars }).map((_, i) => (
-                    <div key={i} style={{ width: '3px', background: color, borderRadius: '2px', height: isPlaying ? `${6 + (i % 7) * 3}px` : '3px', transition: 'height 0.4s ease', animation: isPlaying ? `waveBar ${0.55 + (i % 5) * 0.15}s ease-in-out ${i * 0.04}s infinite alternate` : 'none' }} />
-                ))}
+                {overlay && <SpectrumBars color={color} />}
             </div>
         </div>
     );
@@ -285,14 +282,13 @@ export default function NowPlayingPanel() {
     const accentGlow = activeGlow;
     const DISC = 240;
     const isMobile = useIsMobile();
-    const waveBars = isMobile ? 8 : 18;
 
     const title = 'title' in item ? item.title : item.company;
     const subtitle = 'subtitle' in item ? item.subtitle : item.role;
 
     return (
         <div
-            className="now-playing-panel bg-black/30 backdrop-blur-md border border-white/10"
+            className="now-playing-panel bg-black/20 border border-white/10"
             style={{
                 display: 'grid',
                 gridTemplateColumns: isMobile ? 'minmax(0, 1fr)' : 'minmax(0, 1fr) minmax(0, 1fr)',
@@ -330,7 +326,7 @@ export default function NowPlayingPanel() {
                         borderRadius: '32px',
                         background: 'linear-gradient(135deg, #2a2438 0%, #171322 100%)',
                         border: '1px solid #302C44',
-                        boxShadow: `0 24px 48px rgba(0,0,0,0.7), inset 0 2px 4px rgba(255,255,255,0.05), inset 0 -2px 6px rgba(0,0,0,0.5), 0 0 60px ${accentGlow}15`,
+                        boxShadow: `0 24px 48px rgba(0,0,0,0.7), inset 0 2px 4px rgba(255,255,255,0.05), inset 0 -2px 6px rgba(0,0,0,0.5), 0 0 60px color-mix(in srgb, ${accentGlow} 25%, transparent)`,
                         transition: 'box-shadow 0.6s ease',
                         display: 'flex',
                         alignItems: 'center',
@@ -351,6 +347,8 @@ export default function NowPlayingPanel() {
                             imageRendering: 'pixelated',
                         }}
                     />
+
+                    <PlatterGlow glow={accentGlow} size={DISC + 16} top={40} />
 
                     {/* Metallic Platter */}
                     <div
@@ -381,23 +379,7 @@ export default function NowPlayingPanel() {
                                 justifyContent: 'center',
                             }}
                         >
-                            <motion.div
-                                style={{
-                                    position: 'relative',
-                                    borderRadius: '50%',
-                                    width: DISC,
-                                    height: DISC,
-                                    background: DISC_BG,
-                                    boxShadow: `0 4px 12px rgba(0,0,0,0.9), 0 0 28px ${accentGlow}`,
-                                    transition: 'box-shadow 0.5s',
-                                }}
-                                animate={isPlaying ? { rotate: 360 } : { rotate: 0 }}
-                                transition={
-                                    isPlaying
-                                        ? { repeat: Infinity, duration: 2.8, ease: 'linear' }
-                                        : { duration: 0.8, ease: 'easeOut' }
-                                }
-                            >
+                            <SpinningDisc size={DISC} isPlaying={isPlaying} background={DISC_BG} glow={accentGlow}>
                                 {/* Conic-gradient vinyl shine */}
                                 <div
                                     style={{
@@ -410,15 +392,15 @@ export default function NowPlayingPanel() {
                                 {/* Center label */}
                                 <div
                                     style={{
-                                        position: 'absolute',
-                                        display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-                                        gap: '4px', borderRadius: '50%',
+                                        position: 'absolute', overflow: 'hidden', borderRadius: '50%',
                                         width: DISC * 0.33, height: DISC * 0.33,
                                         top: '50%', left: '50%', transform: 'translate(-50%, -50%)',
                                         background: color, border: '1px solid rgba(0,0,0,0.3)',
                                         boxShadow: `0 0 20px ${accentGlow}`, zIndex: 2,
                                     }}
-                                />
+                                >
+                                    <Image src={item.cover} alt="" fill sizes="96px" draggable={false} style={{ transform: 'scale(1.08)' }} />
+                                </div>
 
                                 {/* Spindle Hole */}
                                 <div
@@ -429,9 +411,11 @@ export default function NowPlayingPanel() {
                                         boxShadow: '0 1px 4px rgba(0,0,0,0.6)', zIndex: 3,
                                     }}
                                 />
-                            </motion.div>
+                            </SpinningDisc>
                         </motion.div>
                     </AnimatePresence>
+
+                    <LandingRing size={DISC + 40} top={28} />
 
                     {/* Detailed Tonearm Assembly */}
                     <motion.div
@@ -446,6 +430,7 @@ export default function NowPlayingPanel() {
                             right: '40px',
                             boxShadow: '4px 8px 12px rgba(0,0,0,0.6)',
                             zIndex: 4,
+                            pointerEvents: 'none',
                         }}
                         initial={{ rotate: -35 }}
                         animate={isDragging ? { rotate: -38 } : isPlaying ? { rotate: 22 } : { rotate: -15 }}
@@ -487,20 +472,8 @@ export default function NowPlayingPanel() {
 
                     {/* ── Left Decorations (Lights + Pixel Cat) ── */}
                     <div style={{ position: 'absolute', bottom: '16px', left: '32px', display: 'flex', alignItems: 'center', gap: '20px', zIndex: 20 }}>
-                        <div style={{ display: 'flex', gap: '12px' }}>
-                            <div style={{ width: '16px', height: '16px', borderRadius: '50%', background: 'radial-gradient(circle, #666, #111)', boxShadow: '0 2px 6px rgba(0,0,0,0.8), inset 0 1px 2px rgba(255,255,255,0.3)' }} />
-                            <div style={{ width: '16px', height: '16px', borderRadius: '50%', background: 'radial-gradient(circle, #666, #111)', boxShadow: '0 2px 6px rgba(0,0,0,0.8), inset 0 1px 2px rgba(255,255,255,0.3)' }} />
-                        </div>
-                        <div style={{ position: 'relative', width: '48px', height: '48px', opacity: 0.9 }}>
-                            <Image
-                                src="/pixel_cat.gif"
-                                alt="Pixel Cat"
-                                fill
-                                unoptimized
-                                priority
-                                style={{ imageRendering: 'pixelated', objectFit: 'contain' }}
-                            />
-                        </div>
+                        <SignalLamps color={color} glow={accentGlow} />
+                        <PopCat />
                     </div>
 
                     {/* ── Volume Dial (Right Base) ── */}
@@ -522,7 +495,6 @@ export default function NowPlayingPanel() {
                         item={item}
                         color={color}
                         isPlaying={isPlaying}
-                        waveBars={waveBars}
                         prev={prev}
                         next={next}
                         togglePlay={togglePlay}
@@ -538,7 +510,6 @@ export default function NowPlayingPanel() {
                     item={item}
                     color={color}
                     isPlaying={isPlaying}
-                    waveBars={waveBars}
                     prev={prev}
                     next={next}
                     togglePlay={togglePlay}

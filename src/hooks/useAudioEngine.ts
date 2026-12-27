@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { useMusicStore } from '@/store/musicStore';
 import { Howl } from 'howler';
+import { retireTrack, setTrack, spinUp, windDown, WIND_DOWN_MS } from '@/lib/deckAudio';
 
 // ─── Audio file paths ────────────────────────────────────────────────────────
 export const AUDIO_MAP: Record<string, string> = {
@@ -43,6 +44,7 @@ export function useAudioEngine() {
     const prevPlayRef = useRef<boolean>(isPlaying);
     const isSwitchingRef = useRef<boolean>(false);
     const volumeRef = useRef<number>(volume);
+    const stopTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
     // Keep global volume in sync
     useEffect(() => {
@@ -57,6 +59,8 @@ export function useAudioEngine() {
         const playChanged = isPlaying !== prevPlayRef.current;
 
         if (!keyChanged && !playChanged) return;
+        // Pressing play during the wind-down must not be undone by the pending pause.
+        clearTimeout(stopTimerRef.current);
 
         // ── PAUSE / RESUME (no track switch) ─────────────────────────────────
         if (!keyChanged && playChanged) {
@@ -64,12 +68,11 @@ export function useAudioEngine() {
             if (!mainHowlRef.current) return;
 
             if (isPlaying) {
-                mainHowlRef.current.play();
-                mainHowlRef.current.fade(0, volumeRef.current, 200);
+                spinUp(mainHowlRef.current, volumeRef.current);
             } else {
                 const howl = mainHowlRef.current;
-                howl.fade(volumeRef.current, 0, 200);
-                setTimeout(() => howl.pause(), 200);
+                windDown(howl, volumeRef.current);
+                stopTimerRef.current = setTimeout(() => howl.pause(), WIND_DOWN_MS);
             }
             return;
         }
@@ -90,9 +93,7 @@ export function useAudioEngine() {
         const switchTrack = () => {
             // 1. Fade out current main track if playing
             if (mainHowlRef.current) {
-                const oldHowl = mainHowlRef.current;
-                oldHowl.pause();
-                oldHowl.unload(); // Synchronously destroy from memory to prevent HTML5 Audio limit crash
+                retireTrack(mainHowlRef.current);
                 mainHowlRef.current = null;
             }
 
@@ -111,6 +112,7 @@ export function useAudioEngine() {
             });
 
             mainHowlRef.current = mainHowl;
+            setTrack(mainHowl);
 
             // Release lock instantly so users can rapidly spam-click records without buffering lag
             isSwitchingRef.current = false;
@@ -146,7 +148,10 @@ export function useAudioEngine() {
     useEffect(() => {
         return () => {
             if (mainHowlRef.current) {
-                mainHowlRef.current.unload();
+                retireTrack(mainHowlRef.current);
+                // Hot reload keeps refs, so forget the song or it would never load again.
+                mainHowlRef.current = null;
+                prevKeyRef.current = '';
             }
         };
     }, []);

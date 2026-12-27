@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import type { InfoItem } from '@/data/info';
@@ -36,8 +37,8 @@ function Track({ num, title, duration }: { num: string; title: string; duration?
             {/* Track number */}
             <span style={{
                 fontFamily: '"JetBrains Mono", monospace',
-                fontSize: '9px',
-                color: hovered ? 'rgba(200,185,255,0.6)' : 'rgba(200,185,255,0.28)',
+                fontSize: '11px',
+                color: hovered ? 'rgba(200,185,255,0.9)' : 'rgba(200,185,255,0.6)',
                 flexShrink: 0,
                 width: '18px',
                 transition: 'color 0.15s',
@@ -48,7 +49,7 @@ function Track({ num, title, duration }: { num: string; title: string; duration?
             {/* Title */}
             <span style={{
                 fontFamily: 'Georgia, "Times New Roman", serif',
-                fontSize: '13px',
+                fontSize: '14px',
                 fontWeight: 500,
                 color: hovered ? 'rgba(255,255,255,1)' : 'rgba(228,222,255,0.78)',
                 flex: 1,
@@ -71,8 +72,8 @@ function Track({ num, title, duration }: { num: string; title: string; duration?
             {duration && (
                 <span style={{
                     fontFamily: '"JetBrains Mono", monospace',
-                    fontSize: '9px',
-                    color: hovered ? 'rgba(200,185,255,0.6)' : 'rgba(200,185,255,0.28)',
+                    fontSize: '11px',
+                    color: hovered ? 'rgba(200,185,255,0.9)' : 'rgba(200,185,255,0.6)',
                     flexShrink: 0,
                     whiteSpace: 'nowrap',
                     transition: 'color 0.15s',
@@ -103,8 +104,8 @@ export default function AlbumCover({ item }: InfoPanelProps) {
     const producedBy = acd?.producedBy || skills?.slice(0, 3).join(' · ') || '';
     const recordedAt = acd?.recordedAt || skills?.slice(3).join(' · ') || '';
 
-    // Derive a lighter tint for accents in the right panel
-    const accentLight = sleeveColor + 'cc';
+    // The sleeve colours are too dark to read on the back cover, so its lettering uses the record's own colour
+    const accentLight = item.color;
 
     const githubUrl = 'githubUrl' in item ? item.githubUrl : undefined;
     const liveUrl = 'liveUrl' in item ? item.liveUrl : undefined;
@@ -112,12 +113,12 @@ export default function AlbumCover({ item }: InfoPanelProps) {
     const liveHref = liveUrl && liveUrl !== '#' ? liveUrl : undefined;
 
     return (
-        <div className="w-full h-full flex overflow-y-auto overflow-x-hidden album-cover-root" style={{ fontFamily: '"JetBrains Mono", monospace', scrollbarWidth: 'thin', scrollbarColor: 'rgba(255,255,255,0.1) transparent' }}>
+        <div className="w-full h-full flex overflow-y-auto overflow-x-hidden album-cover-root" style={{ fontFamily: '"JetBrains Mono", monospace', scrollbarWidth: 'thin', scrollbarColor: 'rgba(255,255,255,0.1) transparent', background: '#080714' }}>
 
             {/* ── LEFT SLEEVE PANEL ──────────────────── */}
             <div
                 className="relative flex flex-col shrink-0 overflow-hidden album-cover-sleeve"
-                style={{ width: '38%', background: sleeveColor }}
+                style={{ width: '38%', minHeight: 'max-content', containerType: 'inline-size', background: sleeveColor }}
             >
                 {/* Noise texture overlay */}
                 <div className="absolute inset-0 pointer-events-none" style={{
@@ -125,18 +126,8 @@ export default function AlbumCover({ item }: InfoPanelProps) {
                     backgroundRepeat: 'repeat', backgroundSize: '250px 250px', opacity: 0.055,
                 }} />
 
-                {/* Ghosted vinyl stamped into sleeve */}
-                <div className="absolute pointer-events-none" style={{
-                    bottom: '-60px', right: '-60px', width: '260px', height: '260px', opacity: 0.1,
-                }}>
-                    <svg viewBox="0 0 200 200" className="w-full h-full">
-                        <circle cx="100" cy="100" r="97" fill="rgba(0,0,0,0.3)" />
-                        {Array.from({ length: 8 }, (_, i) => (
-                            <circle key={i} cx="100" cy="100" r={88 - i * 9} fill="none" stroke="rgba(0,0,0,0.4)" strokeWidth="2" />
-                        ))}
-                        <circle cx="100" cy="100" r="22" fill="rgba(0,0,0,0.5)" />
-                        <circle cx="100" cy="100" r="3.5" fill="rgba(0,0,0,0.8)" />
-                    </svg>
+                <div className="relative z-10 shrink-0 w-full" style={{ aspectRatio: '1' }}>
+                    <Image src={item.cover} alt={`${title} cover art`} fill sizes="(max-width: 1023px) 100vw, 25vw" />
                 </div>
 
                 {/* Dark gradient at bottom for text legibility */}
@@ -146,25 +137,25 @@ export default function AlbumCover({ item }: InfoPanelProps) {
                 }} />
 
                 {/* Content */}
-                <div className="relative z-10 flex flex-col h-full px-6 pt-6 pb-6">
+                <div className="relative z-10 flex flex-col flex-1 px-6 pt-3 pb-4">
                     {/* Top meta row */}
                     <div className="flex justify-between items-start shrink-0">
-                        <span style={{ fontSize: '8px', color: 'rgba(255,255,255,0.55)', letterSpacing: '0.25em' }}>
+                        <span style={{ fontSize: '10px', color: 'rgba(255,255,255,0.75)', letterSpacing: '0.25em' }}>
                             {catalogId}
                         </span>
-                        <span style={{ fontSize: '8px', color: 'rgba(255,255,255,0.55)', letterSpacing: '0.2em', textAlign: 'right' }}>
+                        <span style={{ fontSize: '10px', color: 'rgba(255,255,255,0.75)', letterSpacing: '0.2em', textAlign: 'right' }}>
                             {recordLabel.toUpperCase()}
                         </span>
                     </div>
 
-                    {/* Spacer — empty "art" zone */}
-                    <div className="flex-1" />
+                    {/* Pushes the title to the foot of the sleeve */}
+                    <div className="flex-1" style={{ minHeight: '4px' }} />
 
                     {/* Genre tag */}
-                    <div className="shrink-0 mb-4">
+                    <div className="shrink-0 mb-3">
                         <span style={{
-                            fontSize: '8px', letterSpacing: '0.3em',
-                            color: 'rgba(255,255,255,0.6)',
+                            fontSize: '10px', letterSpacing: '0.2em',
+                            color: 'rgba(255,255,255,0.75)',
                             borderTop: '1px solid rgba(255,255,255,0.3)',
                             paddingTop: '6px', display: 'inline-block',
                             textTransform: 'uppercase',
@@ -174,17 +165,15 @@ export default function AlbumCover({ item }: InfoPanelProps) {
                     </div>
 
                     {/* Big title */}
-                    <div className="shrink-0 mb-5">
+                    <div className="shrink-0 mb-3">
                         <h1 style={{
                             fontFamily: 'var(--font-editorial, Georgia, serif)',
-                            fontSize: 'clamp(28px, 4.2vw, 46px)',
+                            fontSize: 'clamp(24px, 13cqw, 46px)',
                             fontWeight: 900,
                             color: '#ffffff',
                             lineHeight: 1.05,
                             letterSpacing: '-0.02em',
                             textShadow: '0 2px 20px rgba(0,0,0,0.4)',
-                            wordBreak: 'break-word',
-                            overflowWrap: 'break-word',
                         }}>
                             {title}
                         </h1>
@@ -193,7 +182,7 @@ export default function AlbumCover({ item }: InfoPanelProps) {
                     {/* Description beneath title */}
                     {description && (
                         <p className="shrink-0" style={{
-                            fontSize: '11px', color: 'rgba(255,255,255,0.62)',
+                            fontSize: '13px', color: 'rgba(255,255,255,0.8)',
                             lineHeight: 1.55,
                             fontFamily: 'Georgia, serif',
                         }}>
@@ -203,10 +192,10 @@ export default function AlbumCover({ item }: InfoPanelProps) {
 
                     {/* Artist + year — pushed down with margin-top for breathing room */}
                     <div className="shrink-0 flex justify-between items-end" style={{ marginTop: '20px' }}>
-                        <span style={{ fontSize: '9px', color: 'rgba(255,255,255,0.7)', letterSpacing: '0.18em', fontWeight: 700, textTransform: 'uppercase' }}>
+                        <span style={{ fontSize: '10px', color: 'rgba(255,255,255,0.85)', letterSpacing: '0.18em', fontWeight: 700, textTransform: 'uppercase' }}>
                             {artist}
                         </span>
-                        <span style={{ fontSize: '9px', color: 'rgba(255,255,255,0.45)' }}>
+                        <span style={{ fontSize: '10px', color: 'rgba(255,255,255,0.75)' }}>
                             {releaseYear}
                         </span>
                     </div>
@@ -223,10 +212,10 @@ export default function AlbumCover({ item }: InfoPanelProps) {
                 <div className="shrink-0 flex justify-between items-center px-6 py-3"
                     style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}
                 >
-                    <span style={{ fontSize: '8px', color: 'rgba(200,185,255,0.3)', letterSpacing: '0.25em', textTransform: 'uppercase', paddingRight: '12px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>
+                    <span style={{ fontSize: '10px', color: 'rgba(200,185,255,0.6)', letterSpacing: '0.2em', textTransform: 'uppercase', paddingRight: '12px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>
                         {title}
                     </span>
-                    <span style={{ fontSize: '8px', color: accentLight, letterSpacing: '0.2em', flexShrink: 0 }}>
+                    <span style={{ fontSize: '10px', color: accentLight, letterSpacing: '0.2em', flexShrink: 0 }}>
                         ◉ STEREO
                     </span>
                 </div>
@@ -237,7 +226,7 @@ export default function AlbumCover({ item }: InfoPanelProps) {
                     {/* Side A */}
                     <div className="flex-1 flex flex-col min-w-0">
                         <div className="shrink-0 mb-1 pb-2" style={{ borderBottom: `1px solid ${sleeveColor}55` }}>
-                            <span style={{ fontSize: '8px', color: accentLight, letterSpacing: '0.35em', textTransform: 'uppercase' }}>
+                            <span style={{ fontSize: '11px', fontWeight: 700, color: accentLight, letterSpacing: '0.25em', textTransform: 'uppercase' }}>
                                 SIDE A
                             </span>
                         </div>
@@ -257,7 +246,7 @@ export default function AlbumCover({ item }: InfoPanelProps) {
                     {/* Side B */}
                     <div className="flex-1 flex flex-col min-w-0">
                         <div className="shrink-0 mb-1 pb-2" style={{ borderBottom: `1px solid ${sleeveColor}55` }}>
-                            <span style={{ fontSize: '8px', color: accentLight, letterSpacing: '0.35em', textTransform: 'uppercase' }}>
+                            <span style={{ fontSize: '11px', fontWeight: 700, color: accentLight, letterSpacing: '0.25em', textTransform: 'uppercase' }}>
                                 SIDE B
                             </span>
                         </div>
@@ -284,7 +273,7 @@ export default function AlbumCover({ item }: InfoPanelProps) {
                     <div className="flex flex-col gap-5 min-w-0 flex-1">
                         {producedBy && (
                             <div>
-                                <div style={{ fontSize: '9px', color: 'rgba(200,185,255,0.42)', letterSpacing: '0.25em', marginBottom: '5px', textTransform: 'uppercase' }}>
+                                <div style={{ fontSize: '10px', color: 'rgba(200,185,255,0.62)', letterSpacing: '0.25em', marginBottom: '5px', textTransform: 'uppercase' }}>
                                     Produced By
                                 </div>
                                 <div style={{ fontSize: '13px', color: 'rgba(215,208,255,0.78)', fontFamily: '"JetBrains Mono", monospace', lineHeight: 1.5 }}>
@@ -294,7 +283,7 @@ export default function AlbumCover({ item }: InfoPanelProps) {
                         )}
                         {recordedAt && (
                             <div>
-                                <div style={{ fontSize: '9px', color: 'rgba(200,185,255,0.42)', letterSpacing: '0.25em', marginBottom: '5px', textTransform: 'uppercase' }}>
+                                <div style={{ fontSize: '10px', color: 'rgba(200,185,255,0.62)', letterSpacing: '0.25em', marginBottom: '5px', textTransform: 'uppercase' }}>
                                     Recorded At
                                 </div>
                                 <div style={{ fontSize: '13px', color: 'rgba(215,208,255,0.78)', fontFamily: '"JetBrains Mono", monospace', lineHeight: 1.5 }}>
@@ -327,10 +316,10 @@ export default function AlbumCover({ item }: InfoPanelProps) {
                     {/* Barcode + copyright */}
                     <div className="shrink-0 flex flex-col items-end gap-2">
                         <Barcode />
-                        <span style={{ fontSize: '9px', color: 'rgba(200,185,255,0.38)', letterSpacing: '0.1em' }}>
+                        <span style={{ fontSize: '10px', color: 'rgba(200,185,255,0.6)', letterSpacing: '0.1em' }}>
                             {catalogId}
                         </span>
-                        <span style={{ fontSize: '9px', color: 'rgba(200,185,255,0.32)', letterSpacing: '0.08em' }}>
+                        <span style={{ fontSize: '10px', color: 'rgba(200,185,255,0.6)', letterSpacing: '0.08em' }}>
                             © {releaseYear} {recordLabel}
                         </span>
                     </div>

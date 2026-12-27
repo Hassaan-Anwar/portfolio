@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import { onAudioFrame, prefersReducedMotion } from '@/lib/audioReactive';
+import { useMusicStore } from '@/store/musicStore';
 
 export default function CosmicRainCanvas() {
     const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -13,6 +15,18 @@ export default function CosmicRainCanvas() {
 
         let width = canvas.width = window.innerWidth;
         let height = canvas.height = window.innerHeight;
+        const calm = prefersReducedMotion();
+        let lastMeteor = 0;
+
+        // Cozy deep space indigo/midnight blue
+        const makeBackground = () => {
+            const gradient = ctx.createLinearGradient(0, 0, 0, height);
+            gradient.addColorStop(0, '#0a0514');
+            gradient.addColorStop(0.5, '#120b24');
+            gradient.addColorStop(1, '#0b0818');
+            return gradient;
+        };
+        let background = makeBackground();
 
         // --- Rain Particles ---
         const rainCount = Math.floor((width * height) / 10000);
@@ -33,42 +47,44 @@ export default function CosmicRainCanvas() {
             meteors.push({ x: 0, y: 0, length: 0, speed: 0, alpha: 0, active: false, size: Math.random() * 1.5 + 0.5 });
         }
 
-        let animationFrameId: number;
+        const stopListening = onAudioFrame(({ energy, treble, beat, kick }) => {
+            const push = calm ? 0 : energy;
+            const tint = useMusicStore.getState().activeColor;
 
-        const draw = () => {
-            // Draw background (Cozy deep space indigo/midnight blue)
-            const bgGradient = ctx.createLinearGradient(0, 0, 0, height);
-            bgGradient.addColorStop(0, '#0a0514'); // Very deep night
-            bgGradient.addColorStop(0.5, '#120b24'); // Midnight indigo
-            bgGradient.addColorStop(1, '#0b0818');
-            ctx.fillStyle = bgGradient;
+            ctx.fillStyle = background;
             ctx.fillRect(0, 0, width, height);
 
-            // Draw Rain (Slow falling)
+            // Draw Rain (slow when quiet, harder as the song gets louder)
             for (let i = 0; i < rain.length; i++) {
                 const r = rain[i];
                 ctx.beginPath();
                 ctx.moveTo(r.x, r.y);
-                ctx.lineTo(r.x, r.y + r.length);
-                ctx.strokeStyle = `rgba(160, 180, 255, ${r.alpha})`;
+                ctx.lineTo(r.x, r.y + r.length * (1 + push * 1.8));
+                // Every third drop catches the light of the record that is playing
+                ctx.strokeStyle = i % 3 === 0 ? tint : 'rgb(160, 180, 255)';
+                ctx.globalAlpha = Math.min(0.85, r.alpha * (1 + (calm ? 0 : treble * 0.8 + beat * 0.6)));
                 ctx.lineWidth = 1;
                 ctx.stroke();
 
-                r.y += r.speed;
+                r.y += r.speed * (0.8 + push * 2.6);
                 if (r.y > height) {
                     r.y = -r.length;
                     r.x = Math.random() * width;
                 }
             }
 
-            // Draw Meteors
+            ctx.globalAlpha = 1;
+
+            // Draw Meteors. A kick can call one in, at most every 2.5 seconds.
+            const now = performance.now();
+            let summon = kick && !calm && now - lastMeteor > 2500;
             for (let i = 0; i < meteors.length; i++) {
                 const m = meteors[i];
                 if (m.active) {
                     ctx.beginPath();
                     ctx.moveTo(m.x, m.y);
                     // Diagonal trajectory
-                    const endX = m.x - m.length;
+                    const endX = m.x + m.length; // tail trails behind the down-left travel
                     const endY = m.y - m.length;
                     ctx.lineTo(endX, endY);
 
@@ -91,7 +107,9 @@ export default function CosmicRainCanvas() {
                     }
                 } else {
                     // Randomly spawn meteor
-                    if (Math.random() < 0.002) {
+                    if (summon || Math.random() < 0.0008) {
+                        summon = false;
+                        lastMeteor = now;
                         m.active = true;
                         m.x = Math.random() * width * 1.5;
                         m.y = -50;
@@ -102,21 +120,19 @@ export default function CosmicRainCanvas() {
                 }
             }
 
-            animationFrameId = requestAnimationFrame(draw);
-        };
-
-        draw();
+        });
 
         // Handle Resize
         const handleResize = () => {
             width = canvas.width = window.innerWidth;
             height = canvas.height = window.innerHeight;
+            background = makeBackground();
         };
         window.addEventListener('resize', handleResize);
 
         return () => {
             window.removeEventListener('resize', handleResize);
-            cancelAnimationFrame(animationFrameId);
+            stopListening();
         };
     }, []);
 

@@ -39,7 +39,7 @@ export const PROJECTS: Project[] = [
             recordedAt: 'LangGraph · Groq · ComfyUI',
         },
         vinylLabel: 'AGT',
-        shortTitle: 'AGENT', coverFont: 'font-album-2',
+        shortTitle: 'AGENT', coverFont: 'font-album-2', cover: '/covers/agent.webp',
 
     },
     {
@@ -62,7 +62,7 @@ export const PROJECTS: Project[] = [
         imageCaption: 'STUDIO SESSION: KUBERNETES SECURE PIPELINE',
         credits: { engineering: ['Jenkins', 'Docker', 'EKS'], orchestration: ['ArgoCD', 'SonarQube'], masteredAt: 'AWS CLOUD' },
         vinylLabel: 'D-OPS',
-        shortTitle: 'N-FLIX', coverFont: 'font-album-3',
+        shortTitle: 'N-FLIX', coverFont: 'font-album-3', cover: '/covers/nflix.webp',
         albumCoverData: {
             recordLabel: 'CLOUD OBSERVE RECORDS',
             artist: 'HASSAAN ANWAR',
@@ -92,7 +92,7 @@ export const PROJECTS: Project[] = [
         longDescription: [
             "This project implements parallel algorithms for butterfly network computations, heavily referencing the research paper \"Parallel Algorithms for Butterfly Computations\" by Jessica Shi. It solves complex challenges in index-bit manipulations, data distribution, and partition-file parsing.",
             "Three distinct implementations were engineered: A **Sequential** layered computation model, an **OpenMP** version for shared-memory threads, and a distributed **OpenMPI** architecture using `MPI_Scatter` and `MPI_Gather` for data distribution.",
-            "The final architecture integrated **METIS** for intelligent graph partitioning, balancing the workload across MPI processes to minimize inter-process communication overhead. The hybrid **MPI + OpenMP** approach achieved a massive **19.2× speedup**, reducing computation time from 718s (sequential baseline) down to just 37ms."
+            "The final architecture integrated **METIS** for intelligent graph partitioning, balancing the workload across MPI processes to minimize inter-process communication overhead. The hybrid **MPI + OpenMP** approach achieved a massive **19.2× speedup**, reducing computation time from 718s (sequential baseline) down to just 37s."
         ],
         techStack: ['C++', 'OpenMPI', 'OpenMP', 'METIS Partitioning', 'Bash'],
         color: '#3b82f6',
@@ -120,7 +120,7 @@ export const PROJECTS: Project[] = [
             recordedAt: 'METIS Graph Tools',
         },
         vinylLabel: 'B-FLY',
-        shortTitle: 'B-FLY', coverFont: 'font-album-4',
+        shortTitle: 'B-FLY', coverFont: 'font-album-4', cover: '/covers/bfly.webp',
     },
     {
         id: 3,
@@ -160,7 +160,7 @@ export const PROJECTS: Project[] = [
             recordedAt: 'TORCS Sim · NumPy · Pandas',
         },
         vinylLabel: 'ML-DRV',
-        shortTitle: 'A-DRV', coverFont: 'font-album-2',
+        shortTitle: 'A-DRV', coverFont: 'font-album-2', cover: '/covers/adrv.webp',
     },
     {
         id: 4,
@@ -200,6 +200,6 @@ export const PROJECTS: Project[] = [
             recordedAt: 'Pytest · Git · SQLite',
         },
         vinylLabel: 'LIB-SYS',
-        shortTitle: 'LIB-APP', coverFont: 'font-album-5',
+        shortTitle: 'LIB-APP', coverFont: 'font-album-5', cover: '/covers/libapp.webp',
     },
 ];

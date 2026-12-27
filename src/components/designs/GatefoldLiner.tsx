@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion';
 import Image from 'next/image';
+import type { CSSProperties } from 'react';
 
 // ─── Helper: Markdown bold parser ────────────────────────────────────────────
 function parseHighlights(text: string) {
@@ -23,7 +24,7 @@ function PressKitProfile({ item }: { item: any }) {
             animate={{ opacity: 1, y: 0, rotateX: 0 }}
             exit={{ opacity: 0, y: -20, rotateX: -5 }}
             transition={{ duration: 0.5, ease: 'easeOut' }}
-            className="w-full h-full relative rounded-xl shadow-2xl flex flex-col"
+            className="press-kit w-full h-full relative rounded-xl shadow-2xl flex flex-col"
             style={{
                 background: `
                     linear-gradient(135deg, rgba(235,232,225,0.98), rgba(220,215,205,0.96)),
@@ -59,7 +60,7 @@ function PressKitProfile({ item }: { item: any }) {
                     className="font-editorial italic"
                     style={{ fontSize: '17px', color: '#3a3c40', marginTop: '2px' }}
                 >
-                    AI Engineer
+                    Software Engineer, specialising in AI and data
                 </h2>
             </div>
 
@@ -73,9 +74,10 @@ function PressKitProfile({ item }: { item: any }) {
                     display: 'grid',
                     gridTemplateColumns: '2fr 1fr',
                     gap: '20px',
+                    paddingBottom: '18px',
                 }}
             >
-                {/* LEFT: Bio + Tiny Hint */}
+                {/* LEFT: Bio + Session Credits */}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
 
                     {/* HEADLINE label */}
@@ -94,15 +96,37 @@ function PressKitProfile({ item }: { item: any }) {
                         <p>
                             This portfolio is built as an interactive record collection. Flip through the crates, then play a disc on the turntable to read its liner notes.
                         </p>
-                        <p style={{ fontWeight: 'bold' }}>
-                            <a href="/resume.pdf" download="Resume_Hassaan_Anwar.pdf" style={{ textDecoration: 'underline', color: 'inherit', cursor: 'pointer' }}>
-                                Download my resume
-                            </a>
-                        </p>
+                    </div>
+
+                    {/* SESSION CREDITS */}
+                    <div style={{ marginTop: 'auto', paddingTop: '10px' }}>
+                        <p className="font-mono" style={{ fontSize: '9px', letterSpacing: '3px', color: '#888', textTransform: 'uppercase', marginBottom: '6px' }}>SESSION CREDITS</p>
+                        <div className="press-kit-credits">
+                            {[
+                                ['PRIMARY ENGINEER', 'Python (Core)'],
+                                ['BACKEND SERVICES', 'FastAPI, REST APIs'],
+                                ['FRONTEND', 'TypeScript, React'],
+                                ['AI & ML MODELS', 'Gen AI, LLMs, RAG'],
+                                ['CLOUD ARCHITECT', 'AWS, Azure, K8s'],
+                                ['INFRASTRUCTURE', 'Docker, CI/CD'],
+                            ].map(([role, tech]) => (
+                                <div
+                                    key={role}
+                                    className="press-kit-credit"
+                                    style={{
+                                        borderTop: '1px dashed rgba(0,0,0,0.2)',
+                                        padding: '7px 0 9px',
+                                    }}
+                                >
+                                    <p className="font-mono" style={{ fontSize: '9.5px', fontWeight: 700, color: '#333', textTransform: 'uppercase', letterSpacing: '0.5px' }}>{role}</p>
+                                    <p className="font-mono" style={{ fontSize: '11px', color: '#4a4a4a' }}>{tech}</p>
+                                </div>
+                            ))}
+                        </div>
                     </div>
                 </div>
 
-                {/* RIGHT: Polaroid + Session Credits */}
+                {/* RIGHT: Polaroid + Resume */}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
 
                     {/* Polaroid placeholder */}
@@ -135,36 +159,23 @@ function PressKitProfile({ item }: { item: any }) {
                         </p>
                     </div>
 
-                    {/* SESSION CREDITS */}
-                    <div>
-                        <p className="font-mono" style={{ fontSize: '9px', letterSpacing: '3px', color: '#888', textTransform: 'uppercase', marginBottom: '6px' }}>SESSION CREDITS</p>
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0 16px' }}>
-                            {[
-                                ['PRIMARY ENGINEER', 'Python (Core)'],
-                                ['BACKEND SERVICES', 'FastAPI, REST APIs'],
-                                ['FRONTEND', 'TypeScript, React'],
-                                ['AI & ML MODELS', 'Gen AI, LLMs, RAG'],
-                                ['CLOUD ARCHITECT', 'AWS, Azure, K8s'],
-                                ['INFRASTRUCTURE', 'Docker, CI/CD'],
-                            ].map(([role, tech]) => (
-                                <div
-                                    key={role}
-                                    style={{
-                                        borderTop: '1px dashed rgba(0,0,0,0.2)',
-                                        padding: '4px 0',
-                                    }}
-                                >
-                                    <p className="font-mono" style={{ fontSize: '8px', fontWeight: 700, color: '#333', textTransform: 'uppercase', letterSpacing: '0.5px' }}>{role}</p>
-                                    <p className="font-mono" style={{ fontSize: '8.5px', color: '#555' }}>{tech}</p>
-                                </div>
-                            ))}
-                        </div>
-                    </div>
+                    {/* RESUME — set like a line on a track list */}
+                    <a
+                        href="/resume.pdf"
+                        download="Resume_Hassaan_Anwar.pdf"
+                        className="press-kit-resume"
+                        style={{ '--ink': color } as CSSProperties}
+                    >
+                        <span className="press-kit-resume-title">Resume</span>
+                        <span className="press-kit-resume-dots" />
+                        <span className="press-kit-resume-action">Download PDF</span>
+                    </a>
                 </div>
             </div>
 
             {/* ── DIVIDER ───────────────────────────────────────────────── */}
-            <hr style={{ border: 'none', borderTop: '1px solid rgba(0,0,0,0.2)', margin: '14px 0 10px' }} />
+            {/* Footer sits at the bottom of the page; spare height goes above this rule */}
+            <hr style={{ border: 'none', borderTop: '1px solid rgba(0,0,0,0.2)', margin: 'auto 0 10px' }} />
 
             {/* ── FOOTER ──────────────────────────────────────────────── */}
             <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between' }}>
@@ -193,7 +204,7 @@ function PressKitProfile({ item }: { item: any }) {
                 </div>
 
                 {/* Stamp + Signature */}
-                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '4px' }}>
+                <div className="press-kit-sign" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '4px' }}>
                     {/* Circular stamp */}
                     <div style={{ position: 'relative', width: '54px', height: '54px' }}>
                         <svg viewBox="0 0 100 100" width="54" height="54">
@@ -227,6 +238,7 @@ function PressKitProfile({ item }: { item: any }) {
                         style={{
                             fontFamily: "'Dancing Script', 'Brush Script MT', cursive",
                             fontSize: '22px',
+                            whiteSpace: 'nowrap',
                             color: '#1a1c1d',
                             lineHeight: 1,
                             marginTop: '-4px',

@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import type { CSSProperties, ComponentType } from 'react';
 import type { InfoItem } from '@/data/info';
 import StudioMasterSheet from './designs/StudioMasterSheet';
+import Setlist from './designs/Setlist';
 import Newspaper from './designs/Newspaper';
 import GatefoldLinerDesign from './designs/GatefoldLiner';
 import AlbumCover from './designs/AlbumCover';
@@ -21,6 +22,7 @@ function GatefoldLiner({ item }: InfoPanelProps) {
 const INFO_DESIGNS = {
   'gatefold-liner': GatefoldLiner,
   'studio-master-sheet': StudioMasterSheet,
+  'setlist': Setlist,
   'newspaper': Newspaper,
   'album-cover': AlbumCover,
 } satisfies Record<InfoItem['infoDesign'], ComponentType<InfoPanelProps>>;

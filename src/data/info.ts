@@ -3,7 +3,7 @@ import { PROJECTS } from './projects';
 import { EXPERIENCES } from './experience';
 
 /** The presentation treatment for an information panel. */
-export type InfoDesign = 'gatefold-liner' | 'studio-master-sheet' | 'newspaper' | 'album-cover';
+export type InfoDesign = 'gatefold-liner' | 'studio-master-sheet' | 'setlist' | 'newspaper' | 'album-cover';
 
 export interface InfoCredits {
   engineering: string[];
@@ -33,12 +33,20 @@ export interface AlbumCoverData {
 
 /** Custom input fields for the Newspaper design. */
 export interface NewspaperData {
+  /** Front-page story: what came out of the job, not the company name. */
+  headline?: string;
   /** The large masthead title (default: 'THE DAILY DISPATCH'). */
   masthead?: string;
   /** Edition subtitle strip (default: 'THE TECHNOLOGY EDITION'). */
   edition?: string;
   /** Byline (default: 'BY HASSAAN ANWAR | {subtitle}'). */
   byline?: string;
+}
+
+/** Custom input fields for the Setlist design. */
+export interface SetlistData {
+  /** One set per paragraph of longDescription, in the same order. */
+  sets: { name: string; songs: string[] }[];
 }
 
 /** Custom input fields for the Gatefold Liner design. */
@@ -55,11 +63,15 @@ export interface InfoPresentation {
   formatLabel?: string;
   imageCaption: string;
   imageSrc?: string;
+  /** Square sleeve artwork: crate, record label, player bar and album page. */
+  cover: string;
   credits: InfoCredits;
   /** Per-design custom fields — only populated when infoDesign === 'album-cover'. */
   albumCoverData?: AlbumCoverData;
   /** Per-design custom fields — only populated when infoDesign === 'newspaper'. */
   newspaperData?: NewspaperData;
+  /** Per-design custom fields — only populated when infoDesign === 'setlist'. */
+  setlistData?: SetlistData;
   /** Per-design custom fields — only populated when infoDesign === 'gatefold-liner'. */
   gatefoldData?: GatefoldData;
 }
@@ -84,7 +96,7 @@ export interface SupplementalInfoItem extends InfoPresentation {
 export const ABOUT: SupplementalInfoItem[] = [{
   id: 0,
   title: 'Hassaan Anwar',
-  subtitle: 'AI Engineer',
+  subtitle: 'Software Engineer, AI & Data',
   year: '2024',
   description: 'A Computer Science graduate focused on bridging strong software engineering fundamentals with emerging AI technologies.',
   longDescription: [
@@ -101,12 +113,13 @@ export const ABOUT: SupplementalInfoItem[] = [{
   accentGlow: 'rgba(217,119,6,0.6)',
   shortTitle: 'DEV',
   coverFont: 'font-album-2',
+  cover: '/covers/dev.webp',
   vinylLabel: 'HI',
   infoDesign: 'gatefold-liner',
   catalogId: 'ME-01',
   infoCategory: 'PERSONAL PROFILE',
   formatLabel: 'INTERACTIVE PORTFOLIO',
-  imageCaption: 'STUDIO PORTRAIT: AI ENGINEER & DEVELOPER',
+  imageCaption: 'STUDIO PORTRAIT: SOFTWARE ENGINEER, AI & DATA',
   credits: {
     engineering: ['React', 'TypeScript', 'Tailwind CSS'],
     orchestration: ['Next.js', 'Framer Motion'],
@@ -125,8 +138,15 @@ export const FEATURED: SupplementalInfoItem[] = [
     ],
     skills: ['FastAPI', 'Python', 'LLMs', 'LangChain', 'RAG', 'Pinecone', 'PostgreSQL', 'Embeddings', 'React Native', 'TypeScript', 'Speech Processing'],
     color: '#1DB954', accentGlow: 'rgba(29, 185, 84, 0.6)',
-    shortTitle: 'MLDY', coverFont: 'font-album-3', vinylLabel: 'MLD',
-    infoDesign: 'studio-master-sheet', catalogId: 'FT-01', infoCategory: 'FEATURED RELEASE', formatLabel: 'FULL STACK APP',
+    shortTitle: 'MLDY', coverFont: 'font-album-3', cover: '/covers/mldy.webp', vinylLabel: 'MLD',
+    setlistData: {
+      sets: [
+        { name: 'Set 1, backend', songs: ['FastAPI', 'Python', 'PostgreSQL'] },
+        { name: 'Set 2, AI', songs: ['RAG', 'LangChain', 'LLMs', 'Embeddings', 'Pinecone', 'Speech'] },
+        { name: 'Encore, the app', songs: ['React Native', 'TypeScript'] },
+      ],
+    },
+    infoDesign: 'setlist', catalogId: 'FT-01', infoCategory: 'FEATURED RELEASE', formatLabel: 'FULL STACK APP',
     imageCaption: 'STUDIO SESSION: MELODYMIND ARCHITECTURE',
     imageSrc: '/melodymind.jpg',
     credits: { engineering: ['React Native', 'FastAPI'], orchestration: ['Pinecone', 'Gemini'], masteredAt: 'DEV.LAIR ARCHIVE' },
@@ -142,8 +162,15 @@ export const FEATURED: SupplementalInfoItem[] = [
     ],
     skills: ['MLOps', 'Kubernetes', 'Docker', 'Azure', 'Airflow', 'MLflow', 'FastAPI', 'Prometheus', 'Grafana', 'Flask'],
     color: '#326CE5', accentGlow: 'rgba(50, 108, 229, 0.6)',
-    shortTitle: 'MOP', coverFont: 'font-album-5', vinylLabel: 'MLO',
-    infoDesign: 'studio-master-sheet', catalogId: 'FT-02', infoCategory: 'FEATURED RELEASE', formatLabel: 'INFRASTRUCTURE',
+    shortTitle: 'MOP', coverFont: 'font-album-5', cover: '/covers/mop.webp', vinylLabel: 'MLO',
+    setlistData: {
+      sets: [
+        { name: 'Set 1, services', songs: ['MLOps', 'FastAPI', 'Flask'] },
+        { name: 'Set 2, pipeline', songs: ['Airflow', 'MLflow', 'Kubernetes', 'Docker', 'Azure'] },
+        { name: 'Encore, monitoring', songs: ['Prometheus', 'Grafana'] },
+      ],
+    },
+    infoDesign: 'setlist', catalogId: 'FT-02', infoCategory: 'FEATURED RELEASE', formatLabel: 'INFRASTRUCTURE',
     imageCaption: 'PROD CLUSTER: AUTO-SCALING PIPELINES',
     imageSrc: '/e-commerce.jpg',
     credits: { engineering: ['Kubernetes', 'Azure'], orchestration: ['Airflow', 'MLflow'], masteredAt: 'DEV.LAIR ARCHIVE' },

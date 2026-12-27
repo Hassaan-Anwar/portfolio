@@ -33,6 +33,10 @@ interface MusicStore {
   muted: boolean;
   modalOpen: boolean;
   isDragging: boolean;
+  /** Colour of the record in the visitor's hand, or null. Lights up the platter. */
+  heldColor: string | null;
+  /** The held record is far enough across that letting go will play it. */
+  overDeck: boolean;
   /** The color of the currently active item — updates on every record change. */
   activeColor: string;
   /** The glow rgba of the currently active item. */
@@ -51,15 +55,46 @@ interface MusicStore {
   openModal: () => void;
   closeModal: () => void;
   setDragging: (v: boolean) => void;
+  setHeld: (color: string | null) => void;
+  setOverDeck: (v: boolean) => void;
   setVolume: (v: number) => void;
 }
 
-const ABOUT_COUNT = 1;
-const BESTSELLERS_COUNT = FEATURED.length;
-const PROJECT_COUNT = PROJECTS.length;
-const EXPERIENCE_COUNT = EXPERIENCES.length;
+const INDEX_KEY = {
+  about: 'currentAboutIndex',
+  bestsellers: 'currentBestsellersIndex',
+  experience: 'currentExperienceIndex',
+  projects: 'currentProjectIndex',
+} as const;
 
-export const useMusicStore = create<MusicStore>((set, get) => ({
+const RECORDS = { about: ABOUT, bestsellers: FEATURED, experience: EXPERIENCES, projects: PROJECTS };
+
+/** Every record in crate order. Next and previous walk this list and loop at the ends. */
+const PLAYLIST = (['about', 'bestsellers', 'experience', 'projects'] as const).flatMap((section) =>
+  RECORDS[section].map((_, index) => ({ section, index }))
+);
+
+function play(section: ActiveSection, index: number): Partial<MusicStore> {
+  const items = RECORDS[section];
+  const item = items[index % items.length];
+  return {
+    activeSection: section,
+    [INDEX_KEY[section]]: index,
+    isPlaying: true,
+    activeColor: item.color,
+    activeGlow: item.accentGlow,
+  };
+}
+
+function skip(state: MusicStore, by: 1 | -1) {
+  const current = PLAYLIST.findIndex(
+    ({ section, index }) => section === state.activeSection && index === state[INDEX_KEY[section]]
+  );
+  const { section, index } = PLAYLIST[(current + by + PLAYLIST.length) % PLAYLIST.length];
+  return play(section, index);
+}
+
+export const useMusicStore = create<MusicStore>((set) => ({
   activeSection: 'about',
   currentAboutIndex: 0,
   currentBestsellersIndex: 0,
@@ -69,76 +104,26 @@ export const useMusicStore = create<MusicStore>((set, get) => ({
   muted: false,
   modalOpen: false,
   isDragging: false,
+  heldColor: null,
+  overDeck: false,
   activeColor: ABOUT[0].color,
   activeGlow: ABOUT[0].accentGlow,
   volume: 0.5,
 
-  setCurrentAbout: (index) => {
-    const item = ABOUT[index % ABOUT_COUNT];
-    set({ activeSection: 'about', currentAboutIndex: index, isPlaying: true, activeColor: item.color, activeGlow: item.accentGlow });
-  },
+  setCurrentAbout: (index) => set(play('about', index)),
+  setCurrentBestsellers: (index) => set(play('bestsellers', index)),
+  setCurrentProject: (index) => set(play('projects', index)),
+  setCurrentExperience: (index) => set(play('experience', index)),
 
-  setCurrentBestsellers: (index) => {
-    const item = FEATURED[index % BESTSELLERS_COUNT];
-    set({ activeSection: 'bestsellers', currentBestsellersIndex: index, isPlaying: true, activeColor: item.color, activeGlow: item.accentGlow });
-  },
-
-  setCurrentProject: (index) => {
-    const item = PROJECTS[index % PROJECT_COUNT];
-    set({ activeSection: 'projects', currentProjectIndex: index, isPlaying: true, activeColor: item.color, activeGlow: item.accentGlow });
-  },
-
-  setCurrentExperience: (index) => {
-    const item = EXPERIENCES[index % EXPERIENCE_COUNT];
-    set({ activeSection: 'experience', currentExperienceIndex: index, isPlaying: true, activeColor: item.color, activeGlow: item.accentGlow });
-  },
-
-  next: () => {
-    const { activeSection, currentProjectIndex, currentExperienceIndex, currentAboutIndex, currentBestsellersIndex } = get();
-    if (activeSection === 'projects') {
-      const newIdx = (currentProjectIndex + 1) % PROJECT_COUNT;
-      const item = PROJECTS[newIdx];
-      set({ currentProjectIndex: newIdx, isPlaying: true, activeColor: item.color, activeGlow: item.accentGlow });
-    } else if (activeSection === 'experience') {
-      const newIdx = (currentExperienceIndex + 1) % EXPERIENCE_COUNT;
-      const item = EXPERIENCES[newIdx];
-      set({ currentExperienceIndex: newIdx, isPlaying: true, activeColor: item.color, activeGlow: item.accentGlow });
-    } else if (activeSection === 'bestsellers') {
-      const newIdx = (currentBestsellersIndex + 1) % BESTSELLERS_COUNT;
-      const item = FEATURED[newIdx];
-      set({ currentBestsellersIndex: newIdx, isPlaying: true, activeColor: item.color, activeGlow: item.accentGlow });
-    } else {
-      const newIdx = (currentAboutIndex + 1) % ABOUT_COUNT;
-      const item = ABOUT[newIdx];
-      set({ currentAboutIndex: newIdx, isPlaying: true, activeColor: item.color, activeGlow: item.accentGlow });
-    }
-  },
-
-  prev: () => {
-    const { activeSection, currentProjectIndex, currentExperienceIndex, currentAboutIndex, currentBestsellersIndex } = get();
-    if (activeSection === 'projects') {
-      const newIdx = (currentProjectIndex - 1 + PROJECT_COUNT) % PROJECT_COUNT;
-      const item = PROJECTS[newIdx];
-      set({ currentProjectIndex: newIdx, isPlaying: true, activeColor: item.color, activeGlow: item.accentGlow });
-    } else if (activeSection === 'experience') {
-      const newIdx = (currentExperienceIndex - 1 + EXPERIENCE_COUNT) % EXPERIENCE_COUNT;
-      const item = EXPERIENCES[newIdx];
-      set({ currentExperienceIndex: newIdx, isPlaying: true, activeColor: item.color, activeGlow: item.accentGlow });
-    } else if (activeSection === 'bestsellers') {
-      const newIdx = (currentBestsellersIndex - 1 + BESTSELLERS_COUNT) % BESTSELLERS_COUNT;
-      const item = FEATURED[newIdx];
-      set({ currentBestsellersIndex: newIdx, isPlaying: true, activeColor: item.color, activeGlow: item.accentGlow });
-    } else {
-      const newIdx = (currentAboutIndex - 1 + ABOUT_COUNT) % ABOUT_COUNT;
-      const item = ABOUT[newIdx];
-      set({ currentAboutIndex: newIdx, isPlaying: true, activeColor: item.color, activeGlow: item.accentGlow });
-    }
-  },
+  next: () => set((s) => skip(s, 1)),
+  prev: () => set((s) => skip(s, -1)),
 
   togglePlay: () => set((s) => ({ isPlaying: !s.isPlaying })),
   toggleMute: () => set((s) => ({ muted: !s.muted })),
   openModal: () => set({ modalOpen: true }),
   closeModal: () => set({ modalOpen: false }),
   setDragging: (v) => set({ isDragging: v }),
+  setHeld: (color) => set({ heldColor: color, overDeck: false }),
+  setOverDeck: (v) => set((s) => (s.overDeck === v ? s : { overDeck: v })),
   setVolume: (v) => set({ volume: Math.max(0, Math.min(1, v)) }),
 }));

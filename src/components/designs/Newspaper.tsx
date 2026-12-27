@@ -2,7 +2,7 @@
 import { motion } from 'framer-motion';
 import Image from 'next/image';
 import type { InfoItem } from '@/data/info';
-import { Fragment } from 'react';
+import { Fragment, type CSSProperties } from 'react';
 
 interface InfoPanelProps {
     item: InfoItem;
@@ -34,14 +34,20 @@ export default function Newspaper({ item }: InfoPanelProps) {
         ? item.imageCaption
         : `FIG. 1 — ${title}`;
 
-    // Simple parser to turn **text** into bold highlighted text
-    const parseHighlights = (text: string) => {
+    const headline = 'newspaperData' in item ? item.newspaperData?.headline : undefined;
+
+    // **text** gets a highlighter stroke in the record's colour, one paragraph after another
+    const parseHighlights = (text: string, paragraph: number) => {
         return text.split(/(\*\*.*?\*\*)/g).map((part, i) => {
             if (part.startsWith('**') && part.endsWith('**')) {
                 return (
-                    <strong key={i} style={{ color: '#111', fontWeight: 800, borderBottom: `2px solid ${accentColor}88` }}>
+                    <mark
+                        key={`${item.id}-${i}`}
+                        className="newspaper-marker"
+                        style={{ '--ink': accentColor, animationDelay: `${0.5 + paragraph * 0.35}s` } as CSSProperties}
+                    >
                         {part.slice(2, -2)}
-                    </strong>
+                    </mark>
                 );
             }
             return <Fragment key={i}>{part}</Fragment>;
@@ -74,8 +80,8 @@ export default function Newspaper({ item }: InfoPanelProps) {
 
             {/* ── HEADLINE ── */}
             <div className="text-center pt-5 pb-4 px-6 shrink-0">
-                <h2 className="font-extrabold uppercase leading-[1.1] mb-3 newspaper-headline" style={{ fontSize: '28px', color: '#111' }}>
-                    {title}
+                <h2 className={`font-extrabold leading-[1.1] mb-3 newspaper-headline ${headline ? '' : 'uppercase'}`} style={{ fontSize: headline ? '32px' : '28px', color: '#111', textWrap: 'balance' }}>
+                    {headline ?? title}
                 </h2>
                 <p className="text-[10px] tracking-[0.2em] uppercase font-bold inline-block border-b border-[#2b2b2b] pb-1">
                     {('newspaperData' in item && item.newspaperData?.byline) ? item.newspaperData.byline : `BY HASSAAN ANWAR | ${subtitle}`}
@@ -173,13 +179,13 @@ export default function Newspaper({ item }: InfoPanelProps) {
                         >
                             {dropCap}
                         </span>
-                        {parseHighlights(firstRest)}
+                        {parseHighlights(firstRest, 0)}
                         {/* No clear:both here because we want it to wrap the image */}
                     </p>
                     {/* Additional paragraphs */}
                     {paragraphs.slice(1).map((para, i) => (
                         <p key={i} style={{ textAlign: 'justify', fontSize: '14px', lineHeight: 1.7, color: '#333', marginTop: '12px' }}>
-                            {parseHighlights(para)}
+                            {parseHighlights(para, i + 1)}
                         </p>
                     ))}
                 </div>
@@ -188,21 +194,21 @@ export default function Newspaper({ item }: InfoPanelProps) {
             {/* ── FOOTER / CLASSIFIEDS ── */}
             <div
                 className="w-full px-6 pt-3 pb-4 shrink-0 newspaper-footer"
-                style={{ borderTop: '3px solid #2b2b2b' }}
+                style={{ borderTop: '3px solid #2b2b2b', background: accentColor }}
             >
                 <div className="flex justify-between items-end gap-8">
                     {/* Tech specs */}
                     <div className="flex-1">
                         <span
                             className="font-bold text-[10px] uppercase tracking-widest block mb-1"
-                            style={{ color: '#2b2b2b', fontFamily: '"JetBrains Mono", monospace' }}
+                            style={{ color: '#111', fontFamily: '"JetBrains Mono", monospace' }}
                         >
                             [SYSTEM SPECS]
                         </span>
                         <p
                             className="text-[11px] leading-relaxed uppercase font-bold"
                             style={{
-                                color: '#444',
+                                color: '#111',
                                 fontFamily: '"JetBrains Mono", monospace',
                             }}
                         >

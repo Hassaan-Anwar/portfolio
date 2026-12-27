@@ -9,14 +9,14 @@ interface VinylProps {
 }
 
 export default function VinylSprite({ index }: VinylProps) {
-    const { currentProjectIndex, setCurrentProject, isPlaying } = useMusicStore();
+    const { currentProjectIndex, playRecord, isPlaying } = useMusicStore();
     const project = PROJECTS[index];
     const isActive = index === currentProjectIndex;
     const isActivePlaying = isActive && isPlaying;
 
     return (
         <motion.button
-            onClick={() => setCurrentProject(index)}
+            onClick={() => playRecord('projects', index)}
             className="relative focus:outline-none group"
             style={{ width: 64, height: 64 }}
             aria-label={`Select project: ${project.title}`}

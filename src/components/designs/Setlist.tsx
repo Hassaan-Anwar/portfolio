@@ -2,6 +2,7 @@
 import type { CSSProperties } from 'react';
 import Image from 'next/image';
 import type { InfoItem } from '@/data/info';
+import BackstagePass from './BackstagePass';
 
 interface InfoPanelProps {
     item: InfoItem;
@@ -59,23 +60,17 @@ export default function Setlist({ item }: InfoPanelProps) {
                     ))}
                 </div>
 
-                <aside className="setlist-pass" key={item.id}>
-                    <svg className="setlist-lanyard" viewBox="0 0 80 130" preserveAspectRatio="none" aria-hidden="true">
-                        <path className="setlist-lanyard-back" d="M54 0h20L50 130H30z" />
-                        <path d="M6 0h20l24 130H30z" />
-                    </svg>
-                    <div className="setlist-card">
-                        <div className="setlist-access">All<br />Access</div>
-                        {item.imageSrc && (
-                            <div className="setlist-photo">
-                                <Image src={item.imageSrc} alt={`${title} preview`} fill loading="eager" sizes="(max-width: 768px) 260px, 320px" className="object-cover" />
-                            </div>
-                        )}
-                        <p>{subtitle}, {year}</p>
-                        {liveHref && <a href={liveHref} target="_blank" rel="noopener noreferrer">Open the demo</a>}
-                        {githubHref && <a href={githubHref} target="_blank" rel="noopener noreferrer">See it on GitHub</a>}
-                    </div>
-                </aside>
+                <BackstagePass key={item.id}>
+                    <div className="setlist-access">All<br />Access</div>
+                    {item.imageSrc && (
+                        <div className="setlist-photo">
+                            <Image src={item.imageSrc} alt={`${title} preview`} fill loading="eager" sizes="(max-width: 768px) 260px, 320px" className="object-cover" />
+                        </div>
+                    )}
+                    <p>{subtitle}, {year}</p>
+                    {liveHref && <a href={liveHref} target="_blank" rel="noopener noreferrer">Open the demo</a>}
+                    {githubHref && <a href={githubHref} target="_blank" rel="noopener noreferrer">See it on GitHub</a>}
+                </BackstagePass>
             </div>
         </article>
     );

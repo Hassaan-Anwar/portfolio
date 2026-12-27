@@ -6,6 +6,7 @@ import { useMusicStore } from '@/store/musicStore';
 import { getActiveInfoItem } from '@/data/info';
 import InfoPanel from '@/components/InfoPanel';
 import { PlatterGlow, PopCat, SignalLamps, SpectrumBars } from '@/components/AudioReactive';
+import { DeckFinish, NamePlate } from '@/components/DeckFinish';
 import { LandingRing, SpinningDisc } from '@/components/Platter';
 import { SkipBack, SkipForward, Play, Pause } from 'lucide-react';
 import { useAudioEngine } from '@/hooks/useAudioEngine';
@@ -177,7 +178,7 @@ function VolumeDial({ volume, setVolume, color, accentGlow }: VolumeDial) {
             {/* Label */}
             <span
                 className="font-pixel"
-                style={{ fontSize: '6px', color: '#9b93ae', letterSpacing: '2px' }}
+                style={{ fontSize: '6px', color: 'var(--deck-ink)', letterSpacing: '2px' }}
             >
                 VOL
             </span>
@@ -185,7 +186,7 @@ function VolumeDial({ volume, setVolume, color, accentGlow }: VolumeDial) {
             {/* Volume % readout */}
             <span
                 className="font-pixel"
-                style={{ fontSize: '6px', color: color, letterSpacing: '1px', opacity: 0.85 }}
+                style={{ fontSize: '6px', color: `var(--deck-readout, ${color})`, letterSpacing: '1px', opacity: 0.85 }}
             >
                 {Math.round(volume * 100)}%
             </span>
@@ -302,6 +303,7 @@ export default function NowPlayingPanel() {
             {/* ── LEFT HALF: Giant High-Fidelity Turntable ── */}
             <div
                 className="turntable-col"
+                onDragStart={(e) => e.preventDefault()}
                 style={{
                     display: 'flex',
                     alignItems: isMobile ? 'flex-start' : 'center',
@@ -316,7 +318,7 @@ export default function NowPlayingPanel() {
             >
                 {/* Realistic Turntable Base (Plinth) */}
                 <div
-                    className="turntable-plinth"
+                    className={`turntable-plinth deck-${activeSection}`}
                     style={{
                         position: 'relative',
                         width: '360px',
@@ -333,6 +335,8 @@ export default function NowPlayingPanel() {
                         justifyContent: 'center',
                     }}
                 >
+                    <DeckFinish section={activeSection} color={color} />
+
                     {/* Sleeping Cat resting on top ledge of record player */}
                     <img
                         src="/calico_sleep.gif"
@@ -475,6 +479,8 @@ export default function NowPlayingPanel() {
                         <SignalLamps color={color} glow={accentGlow} />
                         <PopCat />
                     </div>
+
+                    <NamePlate section={activeSection} />
 
                     {/* ── Volume Dial (Right Base) ── */}
                     <div style={{ position: 'absolute', bottom: '20px', right: '32px', transform: 'scale(1.15)', transformOrigin: 'bottom right', zIndex: 20 }}>

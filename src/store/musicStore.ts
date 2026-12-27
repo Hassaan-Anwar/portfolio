@@ -1,8 +1,7 @@
 import { create } from 'zustand';
 import type { InfoPresentation } from '@/data/info';
-import { EXPERIENCES } from '@/data/experience';
-import { PROJECTS } from '@/data/projects';
-import { ABOUT, FEATURED } from '@/data/info';
+import { ABOUT } from '@/data/info';
+import { INDEX_KEY, RECORDS, SECTIONS } from '@/data/sections';
 
 export type ActiveSection = 'about' | 'bestsellers' | 'projects' | 'experience';
 
@@ -44,10 +43,7 @@ interface MusicStore {
   /** Master volume 0–1, default 0.5 */
   volume: number;
 
-  setCurrentAbout: (index: number) => void;
-  setCurrentBestsellers: (index: number) => void;
-  setCurrentProject: (index: number) => void;
-  setCurrentExperience: (index: number) => void;
+  playRecord: (section: ActiveSection, index: number) => void;
   next: () => void;
   prev: () => void;
   togglePlay: () => void;
@@ -60,17 +56,8 @@ interface MusicStore {
   setVolume: (v: number) => void;
 }
 
-const INDEX_KEY = {
-  about: 'currentAboutIndex',
-  bestsellers: 'currentBestsellersIndex',
-  experience: 'currentExperienceIndex',
-  projects: 'currentProjectIndex',
-} as const;
-
-const RECORDS = { about: ABOUT, bestsellers: FEATURED, experience: EXPERIENCES, projects: PROJECTS };
-
 /** Every record in crate order. Next and previous walk this list and loop at the ends. */
-const PLAYLIST = (['about', 'bestsellers', 'experience', 'projects'] as const).flatMap((section) =>
+const PLAYLIST = SECTIONS.flatMap((section) =>
   RECORDS[section].map((_, index) => ({ section, index }))
 );
 
@@ -110,10 +97,7 @@ export const useMusicStore = create<MusicStore>((set) => ({
   activeGlow: ABOUT[0].accentGlow,
   volume: 0.5,
 
-  setCurrentAbout: (index) => set(play('about', index)),
-  setCurrentBestsellers: (index) => set(play('bestsellers', index)),
-  setCurrentProject: (index) => set(play('projects', index)),
-  setCurrentExperience: (index) => set(play('experience', index)),
+  playRecord: (section, index) => set(play(section, index)),
 
   next: () => set((s) => skip(s, 1)),
   prev: () => set((s) => skip(s, -1)),

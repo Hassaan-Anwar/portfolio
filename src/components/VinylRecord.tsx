@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 import { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { useMusicStore } from '@/store/musicStore';
 
 // Multi-stop radial gradient that simulates vinyl grooves (lands & grooves alternating)
@@ -20,24 +20,22 @@ const DISC_BG = `radial-gradient(circle,
 )`;
 
 interface Props {
+    /** Width of the square sleeve in px. */
+    size: number;
     color: string;
     accentGlow: string;
     cover: string;
-    title: string;
+    /** It is on the deck, so the sleeve in the crate is empty. */
     isActive: boolean;
-    isPlaying: boolean;
-    tooltipText?: string;
 }
 
-export default function VinylRecord({
-    color, accentGlow, cover, title, isActive, isPlaying, tooltipText
-}: Props) {
+export default function VinylRecord({ size, color, accentGlow, cover, isActive }: Props) {
     const [isHovered, setIsHovered] = useState(false);
     const [isPressed, setIsPressed] = useState(false);
 
     // Dimensions
-    const SLEEVE = 96;       // The album cover dimension (square)
-    const DISC = 92;         // Disc is slightly smaller so it perfectly hides behind the sleeve
+    const SLEEVE = size;
+    const DISC = size - 4;   // Slightly smaller so it hides behind the sleeve
 
     // Sift interactions limit the slide-out visually to indicate interactivity
     const HOVER_SLIDE = 16;
@@ -55,7 +53,7 @@ export default function VinylRecord({
     }, [isDragging]);
 
     // Calculate dynamic state
-    const currentSlide = (isHovered && !isPressed && !isDragging) ? HOVER_SLIDE : 0;
+    const currentSlide = (isHovered && !isActive && !isPressed && !isDragging) ? HOVER_SLIDE : 0;
 
     return (
         <motion.div
@@ -68,11 +66,9 @@ export default function VinylRecord({
             initial={{ width: SLEEVE }}
             animate={{
                 width: SLEEVE + currentSlide,
-                scale: isHovered || isPressed ? 1.08 : (isActive ? 1.04 : 1),
-                y: isPressed ? -12 : (isHovered ? -8 : (isActive ? -4 : 0)),
+                y: isPressed || isHovered ? -8 : 0,
             }}
             transition={{ type: 'spring', stiffness: 400, damping: 28 }}
-            aria-label={`Select: ${title}`}
             style={{
                 height: SLEEVE,
                 userSelect: 'none',
@@ -85,27 +81,20 @@ export default function VinylRecord({
             <motion.div
                 className="rounded-full"
                 style={{
+                    visibility: isActive ? 'hidden' : 'visible',
                     position: 'absolute',
                     width: DISC,
                     height: DISC,
                     top: (SLEEVE - DISC) / 2,
                     background: DISC_BG,
                     zIndex: 1,
-                    boxShadow: isActive
-                        ? `0 0 0 2px ${color}, 0 0 20px ${accentGlow}`
-                        : `0 4px 12px rgba(0,0,0,0.5)`,
+                    boxShadow: '0 4px 12px rgba(0,0,0,0.5)',
                 }}
                 initial={false}
                 animate={{
                     left: currentSlide > 0 ? currentSlide : (SLEEVE - DISC) / 2,
-                    rotate: (isActive && isPlaying) ? 360 : 0
                 }}
-                transition={{
-                    left: { type: 'spring', stiffness: 350, damping: 25 },
-                    rotate: (isActive && isPlaying)
-                        ? { repeat: Infinity, duration: 2.8, ease: 'linear' }
-                        : { duration: 0.6, ease: 'easeOut' }
-                }}
+                transition={{ type: 'spring', stiffness: 350, damping: 25 }}
             >
                 {/* Shine overlay */}
                 <div
@@ -125,8 +114,6 @@ export default function VinylRecord({
                         left: '50%',
                         transform: 'translate(-50%, -50%)',
                         background: color,
-                        boxShadow: isActive ? `0 0 12px ${accentGlow}` : 'none',
-                        transition: 'background 0.4s, box-shadow 0.4s',
                         zIndex: 2
                     }}
                 >
@@ -162,11 +149,11 @@ export default function VinylRecord({
                     zIndex: 2,
                     borderRadius: '3px',
                     background: color,
-                    border: `1.5px solid ${isActive ? color : color + '44'}`,
+                    border: `1.5px solid ${color}44`,
                     boxShadow: isActive
-                        ? `0 8px 24px rgba(0,0,0,0.8), 0 0 16px ${accentGlow}`
-                        : `0 8px 16px rgba(0,0,0,0.6)`,
-                    transition: 'border-color 0.4s ease, box-shadow 0.4s ease',
+                        ? `0 0 0 2px ${color}, 0 0 18px ${accentGlow}`
+                        : '5px 4px 10px rgba(0,0,0,0.7)',
+                    transition: 'box-shadow 0.4s ease',
                 }}
             >
                 <Image src={cover} alt="" fill sizes="240px" draggable={false} style={{ pointerEvents: 'none' }} />
@@ -179,34 +166,6 @@ export default function VinylRecord({
                     }}
                 />
             </motion.div>
-
-            {/* Hover Tooltip Pop-Up */}
-            <AnimatePresence>
-                {(isHovered || isPressed) && !isDragging && (
-                    <motion.div
-                        initial={{ opacity: 0, y: 10, scale: 0.95 }}
-                        animate={{ opacity: 1, y: 0, scale: 1 }}
-                        exit={{ opacity: 0, y: 5, scale: 0.95 }}
-                        transition={{ duration: 0.15 }}
-                        className="absolute z-50 pointer-events-none font-pixel uppercase tracking-widest text-center"
-                        style={{
-                            bottom: '110%',
-                            left: '50%',
-                            transform: 'translateX(-50%)',
-                            background: 'rgba(10, 10, 15, 0.95)',
-                            border: `1px solid ${color}`,
-                            color: '#ececec',
-                            padding: '6px 10px',
-                            borderRadius: '6px',
-                            fontSize: '6px',
-                            boxShadow: `0 8px 16px rgba(0,0,0,0.8), 0 0 12px ${accentGlow}`,
-                            whiteSpace: 'nowrap'
-                        }}
-                    >
-                        {tooltipText || title}
-                    </motion.div>
-                )}
-            </AnimatePresence>
         </motion.div>
     );
 }

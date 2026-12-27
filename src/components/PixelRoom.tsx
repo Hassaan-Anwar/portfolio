@@ -1,18 +1,16 @@
 'use client';
 
 import { motion, AnimatePresence, useMotionValue, useSpring } from 'framer-motion';
-import { type CSSProperties, type ReactNode, useEffect, useRef, useState, useCallback } from 'react';
+import { type CSSProperties, type ReactNode, useEffect, useRef, useState, useCallback, useSyncExternalStore } from 'react';
 import NowPlayingPanel from './NowPlayingPanel';
-import VinylRecord from './VinylRecord';
 import { useMusicStore } from '@/store/musicStore';
-import { PROJECTS } from '@/data/projects';
-import { EXPERIENCES } from '@/data/experience';
-import { FEATURED, ABOUT } from '@/data/info';
-import Crate from './Crate';
+import { SECTION_NAMES, SECTIONS } from '@/data/sections';
+import Crate, { crateHeight } from './Crate';
+import SectionTabs from './SectionTabs';
 import CosmicRainCanvas from './CosmicRainCanvas';
 import { FloorGlow } from './AudioReactive';
 import useIsMobile from '@/hooks/useIsMobile';
-import { Disc3, ChevronLeft, ChevronUp, X } from 'lucide-react';
+import { Disc3, ChevronUp, X } from 'lucide-react';
 
 /* ─── Floating space cat (pixel art SVG) ─── */
 function SpaceCat({
@@ -87,8 +85,29 @@ function Star({ x, y, delay }: { x: number; y: number; delay: number }) {
    ═══════════════════════════════════════════════════════════ */
 const DRAWER_COLLAPSED = 40;
 const DRAWER_EXPANDED = 280;
+/** Long enough to click a section tab before the shelf slides over it. */
+const OPEN_DELAY_MS = 180;
 
-function PeekDrawer({ children, accentColor, isOpen, setIsOpen }: { children: ReactNode; accentColor: string; isOpen: boolean; setIsOpen: (v: boolean) => void }) {
+const HEADER_HEIGHT = 54;
+const CRATE_GAP = 10;
+const SHELF_PADDING = 14;
+
+const onResize = (notify: () => void) => {
+    window.addEventListener('resize', notify);
+    return () => window.removeEventListener('resize', notify);
+};
+
+/** Covers as big as they can be with all four crates on screen at once. */
+function useShelfSize(isMobile: boolean) {
+    const height = useSyncExternalStore(onResize, () => window.innerHeight);
+    const width = useSyncExternalStore(onResize, () => window.innerWidth);
+    if (isMobile) return { coverSize: 116, width: Math.min(width - 32, 420) };
+    const room = height - HEADER_HEIGHT - SHELF_PADDING * 2 - CRATE_GAP * (SECTIONS.length - 1);
+    const coverSize = Math.floor(room / SECTIONS.length - crateHeight(0));
+    return { coverSize: Math.max(76, Math.min(136, coverSize)), width: DRAWER_EXPANDED - 36 };
+}
+
+function PeekDrawer({ children, isOpen, setIsOpen }: { children: ReactNode; isOpen: boolean; setIsOpen: (v: boolean) => void }) {
     const drawerRef = useRef<HTMLDivElement>(null);
     const scrollRef = useRef<HTMLDivElement>(null);
     const contentRef = useRef<HTMLDivElement>(null);
@@ -124,7 +143,7 @@ function PeekDrawer({ children, accentColor, isOpen, setIsOpen }: { children: Re
         if (isDragging) {
             setIsOpen(true);
         } else if (isHoverZone) {
-            setIsOpen(true);
+            timer = setTimeout(() => setIsOpen(true), OPEN_DELAY_MS);
         } else {
             // Close with grace period
             timer = setTimeout(() => setIsOpen(false), 50);
@@ -139,25 +158,15 @@ function PeekDrawer({ children, accentColor, isOpen, setIsOpen }: { children: Re
 
     return (
         <>
-            {/* Invisible proximity detection zone — extends 30px past the visible drawer edge */}
-            <div
-                onMouseEnter={() => setIsHoverZone(true)}
-                style={{
-                    position: 'absolute',
-                    left: 0,
-                    top: 0,
-                    bottom: 0,
-                    width: DRAWER_COLLAPSED, /* no extra extension */
-                    zIndex: 100,
-                    pointerEvents: isOpen ? 'none' : 'auto',
-                }}
-            />
-
             {/* The actual drawer */}
             <motion.div
                 ref={drawerRef}
                 onMouseEnter={() => setIsHoverZone(true)}
                 onMouseLeave={() => setIsHoverZone(false)}
+                onKeyDown={(e) => { if (e.key === 'Escape') setIsHoverZone(false); }}
+                onBlur={(e) => {
+                    if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setIsHoverZone(false);
+                }}
                 initial={{ width: DRAWER_COLLAPSED }}
                 animate={{ width: isOpen ? DRAWER_EXPANDED : DRAWER_COLLAPSED }}
                 transition={{ type: 'spring', stiffness: 450, damping: 22, mass: 1.1 }}
@@ -191,65 +200,19 @@ function PeekDrawer({ children, accentColor, isOpen, setIsOpen }: { children: Re
                         top: 0,
                         bottom: 0,
                         width: DRAWER_COLLAPSED,
-                        display: 'flex',
-                        flexDirection: 'column',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: '16px',
                         zIndex: 5,
                         pointerEvents: isOpen ? 'none' : 'auto',
-                        cursor: 'pointer',
                     }}
-                    onClick={() => setIsOpen(true)}
+                    inert={isOpen}
                 >
-                    {/* Rotating disc icon */}
-                    <motion.div
-                        animate={{ rotate: 360 }}
-                        transition={{ duration: 6, repeat: Infinity, ease: 'linear' }}
-                    >
-                        <Disc3 size={20} color={accentColor} style={{ opacity: 0.7 }} />
-                    </motion.div>
-
-                    {/* Vertical text */}
-                    <span
-                        className="font-pixel"
-                        style={{
-                            fontSize: '7px',
-                            color: '#9b93ae',
-                            letterSpacing: '3px',
-                            writingMode: 'vertical-rl',
-                            textOrientation: 'mixed',
-                        }}
-                    >
-                        CRATES
-                    </span>
-
-                    {/* Chevron indicator */}
-                    <motion.div
-                        animate={{ x: [0, 4, 0] }}
-                        transition={{ duration: 1.5, repeat: Infinity, ease: 'easeInOut' }}
-                    >
-                        <ChevronLeft size={14} color="#9b93ae" style={{ opacity: 0.5, transform: 'rotate(180deg)' }} />
-                    </motion.div>
-
-                    {/* Glowing edge line */}
-                    <div
-                        style={{
-                            position: 'absolute',
-                            right: 0,
-                            top: '15%',
-                            bottom: '15%',
-                            width: '2px',
-                            background: `linear-gradient(to bottom, transparent, ${accentColor}60, transparent)`,
-                            borderRadius: '1px',
-                        }}
-                    />
+                    <SectionTabs onOpen={() => setIsOpen(true)} onJump={() => setIsHoverZone(false)} />
                 </motion.div>
 
                 {/* ─ EXPANDED CONTENT (scrollable crates) ─ */}
                 <motion.div
                     animate={{ opacity: isOpen ? 1 : 0, x: isOpen ? 0 : -12 }}
                     transition={{ duration: 0.3, delay: isOpen ? 0.12 : 0, ease: 'easeInOut' }}
+                    inert={!isOpen}
                     onWheel={(event) => {
                         const scrollbar = scrollRef.current;
                         if (!scrollbar) return;
@@ -281,7 +244,7 @@ function PeekDrawer({ children, accentColor, isOpen, setIsOpen }: { children: Re
                         className="library-scrollbar"
                         onScroll={syncScroll}
                         tabIndex={0}
-                        style={{ position: 'absolute', inset: '0 2px 0 auto', width: '8px', overflowY: 'scroll', overflowX: 'hidden' }}
+                        style={{ position: 'absolute', inset: '0 2px 0 auto', width: '8px', overflowY: 'auto', overflowX: 'hidden' }}
                     >
                         <div style={{ height: contentHeight, width: '1px' }} />
                     </div>
@@ -365,7 +328,7 @@ function MobileLibrary({
                                     RECORD LIBRARY
                                 </span>
                                 <span className="font-pixel" style={{ fontSize: '7px', letterSpacing: '1.5px', color: '#f59e0b', fontWeight: 'bold', textShadow: '0 2px 10px rgba(245, 158, 11, 0.4)' }}>
-                                    SWIPE RIGHT TO PLAY · SWIPE LEFT TO SIFT
+                                    TAP A RECORD TO PLAY IT
                                 </span>
                             </div>
                             <div className="mobile-crates-scroll library-scrollbar">
@@ -381,12 +344,8 @@ function MobileLibrary({
 
 /* ─── Main ─── */
 export default function PixelRoom() {
-    const {
-        activeSection, currentProjectIndex, currentExperienceIndex, currentBestsellersIndex,
-        isPlaying, setCurrentProject, setCurrentExperience, activeColor, activeGlow,
-    } = useMusicStore();
+    const { activeSection, isPlaying, activeColor, activeGlow } = useMusicStore();
 
-    const isProject = activeSection === 'projects';
     const isMobile = useIsMobile();
     const [drawerOpen, setDrawerOpen] = useState(false);
     const [copied, setCopied] = useState(false);
@@ -400,87 +359,16 @@ export default function PixelRoom() {
         if (!isMobile) setDrawerOpen(false);
     }, [isMobile]);
 
-    const playThenClose = useCallback((fn: () => void) => {
-        fn();
+    const closeOnPhone = useCallback(() => {
         if (isMobile) setDrawerOpen(false);
     }, [isMobile]);
-
-    const CATS = [
-        { x: 12, y: 18, scale: 1, phase: 0, rotateDir: 1 },
-        { x: 55, y: 10, scale: 0.8, phase: 2.5, rotateDir: -1 },
-        { x: 80, y: 22, scale: 1.1, phase: 1.2, rotateDir: 1 },
-        { x: 35, y: 55, scale: 0.75, phase: 3.5, rotateDir: -1 },
-        { x: 70, y: 62, scale: 0.9, phase: 0.7, rotateDir: 1 },
-    ];
+    const shelf = useShelfSize(isMobile);
 
     const libraryInner = (
-        <div style={{ padding: isMobile ? '8px 16px 32px' : '24px 32px', display: 'flex', flexDirection: 'column', gap: isMobile ? '28px' : '32px' }}>
-            <Crate
-                title="ABOUT ME"
-                items={[
-                    {
-                        id: 'about-1',
-                        color: ABOUT[0].color,
-                        onPlay: () => playThenClose(() => useMusicStore.getState().setCurrentAbout(0)),
-                        content: (
-                            <VinylRecord
-                                color={ABOUT[0].color} accentGlow={ABOUT[0].accentGlow} cover={ABOUT[0].cover} title={ABOUT[0].title} tooltipText='Introduction'
-                                isActive={activeSection === 'about'} isPlaying={activeSection === 'about' && isPlaying}
-                            />
-                        )
-                    }
-                ]}
-            />
-            <Crate
-                title="FEATURED PROJECTS"
-                items={FEATURED.map((feat, i) => ({
-                    id: `bs-${i}`,
-                    color: feat.color,
-                    onPlay: () => playThenClose(() => useMusicStore.getState().setCurrentBestsellers(i)),
-                    content: (
-                        <VinylRecord
-                            color={feat.color} accentGlow={feat.accentGlow} cover={feat.cover} title={feat.title} tooltipText={feat.title}
-                            isActive={activeSection === 'bestsellers' && currentBestsellersIndex === i}
-                            isPlaying={activeSection === 'bestsellers' && currentBestsellersIndex === i && isPlaying}
-                        />
-                    )
-                }))}
-            />
-            <Crate
-                title="EXPERIENCE"
-                items={EXPERIENCES.map((exp, i) => {
-                    const isActive = activeSection === 'experience' && i === currentExperienceIndex;
-                    return {
-                        id: exp.id.toString(),
-                        color: exp.color,
-                        onPlay: () => playThenClose(() => useMusicStore.getState().setCurrentExperience(i)),
-                        content: (
-                            <VinylRecord
-                                color={exp.color} accentGlow={exp.accentGlow} cover={exp.cover} title={exp.company} tooltipText={i === 0 ? 'AI SWE at genesys' : 'Data engineer jazz'}
-                                isActive={isActive} isPlaying={isActive && isPlaying}
-                            />
-                        )
-                    };
-                })}
-            />
-            <Crate
-                title="PROJECTS"
-                items={PROJECTS.map((proj, i) => {
-                    const isActive = activeSection === 'projects' && i === currentProjectIndex;
-                    return {
-                        id: proj.id.toString(),
-                        color: proj.color,
-                        onPlay: () => playThenClose(() => useMusicStore.getState().setCurrentProject(i)),
-                        content: (
-                            <VinylRecord
-                                color={proj.color} accentGlow={proj.accentGlow} cover={proj.cover} title={proj.title} tooltipText={proj.title}
-                                isActive={isActive} isPlaying={isActive && isPlaying}
-                            />
-                        )
-                    };
-                })}
-            />
-            <div style={{ height: isMobile ? 24 : 120 }} />
+        <div className={isMobile ? 'shelf shelf-phone' : 'shelf'} style={{ gap: isMobile ? 22 : CRATE_GAP, padding: isMobile ? '12px 0 40px' : `${SHELF_PADDING}px 0` }}>
+            {SECTIONS.map((section) => (
+                <Crate key={section} section={section} coverSize={shelf.coverSize} width={shelf.width} onPlayed={closeOnPhone} />
+            ))}
         </div>
     );
 
@@ -529,7 +417,7 @@ export default function PixelRoom() {
                             {isPlaying ? 'NOW PLAYING' : 'PAUSED'}
                         </span>
                         <span className="font-pixel" style={{ fontSize: '6px', color: activeColor, opacity: 0.8 }}>
-                            {activeSection === 'projects' ? 'PROJECT' : activeSection === 'experience' ? 'EXPERIENCE' : activeSection === 'about' ? 'ABOUT ME' : 'FEATURED'}
+                            {SECTION_NAMES[activeSection].toUpperCase()}
                         </span>
                     </div>
                 </div>
@@ -630,7 +518,7 @@ export default function PixelRoom() {
                         {libraryInner}
                     </MobileLibrary>
                 ) : (
-                    <PeekDrawer accentColor={activeColor} isOpen={drawerOpen} setIsOpen={setDrawerOpen}>
+                    <PeekDrawer isOpen={drawerOpen} setIsOpen={setDrawerOpen}>
                         {libraryInner}
                     </PeekDrawer>
                 )}
